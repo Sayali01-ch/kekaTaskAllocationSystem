@@ -1,0 +1,44 @@
+Subject: Urgent: API/Webhook Access Request - Real-time Clock-in/Clock-out Data
+
+Dear Keka Support Team,
+
+I hope this email finds you well.
+
+**Company:** [Your Company Name]
+**Account:** ormae.keka.com
+**User:** Sanskruti Chopade (Manager)
+
+**Request Details:**
+We are building an internal **real-time task allocation dashboard** integrated with Keka HR.
+
+**Required Clock-in/Clock-out Data Access:**
+1. **Attendance API Key/Token** - Real-time employee clock-in/out status
+2. **Webhook Configuration** - Automatic POST on check-in/check-out events
+3. **Data Fields Needed:**
+   • employee_id / employee_name
+   • clock_in_time / clock_out_time
+   • current_status (IN/OUT)
+   • department/team (optional)
+4. **API Documentation** + Sample payloads
+5. **Rate Limits & Access Permissions**
+
+**Integration Flow:**
+```
+Keka Check-in → Webhook/API → Dashboard → Manager sees Available → Assigns Task
+```
+
+**Server Endpoint:** Ready at [your-deployed-url]/webhook/keka-checkin
+
+**Benefits:** 
+- Faster task allocation to available employees
+- Real-time visibility (no manual refresh)
+- Improved productivity 25%+
+
+**Timeline:** Production next week.
+
+Please share credentials/documentation or schedule 15min call.
+
+Thank you!
+Sanskruti Chopade
+[Your Phone] | [Your Position]
+[Company Logo if available]

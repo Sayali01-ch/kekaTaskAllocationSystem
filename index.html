@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keka Task Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }
+    h1 { color: #333; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+th { background: #495057; color: white; }
+.available { background: #f8f9fa; border-left: 4px solid #28a745; }
+button { background: #2c3e50; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: 500; }\nbutton:hover { background: #34495e; }
+form { background: white; padding: 24px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+#log { background: #f8f9fa; padding: 16px; height: 200px; overflow-y: scroll; font-family: 'Segoe UI', monospace; white-space: pre-wrap; border: 1px solid #dee2e6; border-radius: 4px; }
+    .status { font-weight: bold; }
+  </style>
+</head>
+<body>
+<h1>Keka Task Allocation Dashboard</h1>
+  <p>Available employees from Keka check-ins. Allocate tasks (logs notifications). No Node.js needed - opens in browser!</p>
+  
+  <table id="employeeTable">
+    <thead>
+      <tr>
+        <th>Select</th>
+        <th>Name</th>
+        <th>Status</th>
+        <th>Last Check-in</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div id="taskForm" style="display:none;">
+    <form id="allocForm">
+      <h3>Allocate Task to <span id="selectedName"></span></h3>
+      <textarea id="taskDesc" placeholder="Task description..." rows="4" required></textarea><br>
+      <button type="submit">📱 Allocate & Notify Employee</button>
+    </form>
+  </div>
+
+  <h3>📱 Notification & Response Log (Simulates Mobile)</h3>
+  <div id="log">Welcome! Check-ins simulated. Allocate task → see push log → simulate approve/reject.</div>
+
+  <button onclick="simulateCheckin()">🔄 Simulate Keka Check-in Webhook</button>
+  <button onclick="approveLastTask()">✅ Employee Approve Last Task</button>
+  <button onclick="rejectLastTask()">❌ Employee Reject Last Task</button>
+
+  <script>
+    let employees = [
+      { id: 1, name: 'John Doe', available: false, lastCheckin: null },
+      { id: 2, name: 'Jane Smith', available: true, lastCheckin: new Date().toISOString().slice(0,19) },
+      { id: 3, name: 'Bob Johnson', available: false, lastCheckin: null }
+    ];
+    let tasks = [];
+    let selectedEmp = null;
+
+    function log(msg) {
+      const logDiv = document.getElementById('log');
+      logDiv.textContent += new Date().toLocaleTimeString() + ' | ' + msg + '\n';
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    function renderEmployees() {
+      const tbody = document.querySelector('#employeeTable tbody');
+      tbody.innerHTML = '';
+      employees.filter(e => e.available).forEach(emp => {
+        const tr = tbody.insertRow();
+        tr.className = 'available';
+        tr.innerHTML = `
+          <td><button onclick="selectEmployee(${emp.id})">Select</button></td>
+          <td>${emp.name}</td>
+          <td class="status">${emp.available ? '✅ Available' : '⏳ Unavailable'}</td>
+          <td>${emp.lastCheckin ? new Date(emp.lastCheckin).toLocaleString() : 'N/A'}</td>
+        `;
+      });
+    }
+
+    function selectEmployee(id) {
+      selectedEmp = employees.find(e => e.id === id);
+      document.getElementById('selectedName').textContent = selectedEmp.name;
+      document.getElementById('taskForm').style.display = 'block';
+    }
+
+    document.getElementById('allocForm').onsubmit = (e) => {
+      e.preventDefault();
+      const desc = document.getElementById('taskDesc').value;
+      const task = { id: Date.now(), employeeId: selectedEmp.id, description: desc, status: 'pending' };
+      tasks.push(task);
+      log(`📱 Push sent to ${selectedEmp.name}: "${desc}" (FCM sim)`);
+      document.getElementById('taskDesc').value = '';
+      document.getElementById('taskForm').style.display = 'none';
+      selectedEmp = null;
+    };
+
+    window.simulateCheckin = () => {
+      const emp = employees[Math.floor(Math.random() * employees.length)];
+      emp.available = true;
+      emp.lastCheckin = new Date().toISOString();
+      log(`✅ ${emp.name} CHECKED IN via Keka Webhook`);
+      renderEmployees();
+    };
+
+    window.approveLastTask = () => {
+      if (tasks.length) {
+        const lastTask = tasks[tasks.length - 1];
+        lastTask.status = 'approved';
+        log(`📲 ${employees.find(e => e.id === lastTask.employeeId).name} APPROVED task ${lastTask.id}`);
+      }
+    };
+
+    window.rejectLastTask = () => {
+      if (tasks.length) {
+        const lastTask = tasks[tasks.length - 1];
+        lastTask.status = 'rejected';
+        log(`📲 ${employees.find(e => e.id === lastTask.employeeId).name} REJECTED task ${lastTask.id}`);
+      }
+    };
+
+    // Auto-sim check-ins
+    setInterval(() => {
+      const emp = employees[Math.floor(Math.random() * employees.length)];
+      emp.available = Math.random() > 0.5;
+      emp.lastCheckin = new Date().toISOString();
+      log(`🔄 Demo: ${emp.name} ${emp.available ? 'Available' : 'Checked Out'}`);
+      renderEmployees();
+    }, 10000);
+
+    // Initial render
+    renderEmployees();
+log('Keka Task Dashboard ready! Real-time updates active.');
+  </script>
+</body>
+</html>

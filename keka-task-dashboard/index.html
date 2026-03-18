@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keka Task Allocation Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .dashboard-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem 0; margin-bottom: 2rem; }
+    .card { box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); border: none; }
+    .table { font-size: 0.95rem; }
+    .status-available { color: #28a745; font-weight: 600; }
+    .btn-primary { background-color: #495057; border-color: #495057; }
+    .btn-primary:hover { background-color: #343a40; border-color: #343a40; }
+.log-panel { background: #ffffff; height: 350px; overflow-y: auto; font-size: 0.9rem; }\n    .log-entry { padding: 1rem 0; border-bottom: 1px solid #f1f3f4; margin-bottom: 0.5rem; }\n    .log-time { color: #9e9e9e !important; }
+    .notification-badge { position: absolute; top: -5px; right: -5px; background: #dc3545; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+  <header class="dashboard-header text-center">
+    <div class="container">
+      <h1 class="display-4 mb-1"><i class="fas fa-tasks me-3"></i>Keka Task Allocation Dashboard</h1>
+      <p class="lead mb-0">Real-time employee availability and task assignment</p>
+    </div>
+  </header>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Employee List -->
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header bg-primary text-white">
+            <i class="fas fa-users me-2"></i>Available Employees (<span id="availableCount">0</span>)
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th width="120">Action</th>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Last Check-in</th>
+                </tr>
+              </thead>
+              <tbody id="employeeTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task Allocation -->
+      <div class="col-lg-4">
+        <div id="taskSection" style="display:none;">
+          <div class="card">
+            <div class="card-header bg-success text-white">
+              <i class="fas fa-plus-circle me-2"></i>Assign Task
+            </div>
+            <div class="card-body">
+              <h6 class="card-title mb-3">To: <strong id="selectedName"></strong></h6>
+              <form id="taskForm">
+                <div class="mb-3">
+                  <label class="form-label">Task Description</label>
+                  <textarea class="form-control" id="taskDescription" rows="4" placeholder="Enter task details..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-paper-plane me-2"></i>Assign & Notify</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mt-3">
+          <div class="card-header bg-info text-white">
+            <i class="fas fa-bolt me-2"></i>Quick Actions
+          </div>
+          <div class="card-body">
+            <button onclick="simulateCheckin()" class="btn btn-outline-primary w-100 mb-2"><i class="fas fa-sync-alt me-2"></i>Simulate Check-in</button>
+            <button onclick="approveTask()" class="btn btn-outline-success w-100 mb-2"><i class="fas fa-check me-2"></i>Approve Last Task</button>
+            <button onclick="rejectTask()" class="btn btn-outline-danger w-100"><i class="fas fa-times me-2"></i>Reject Last Task</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="row mt-4">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header bg-dark text-white">
+            <i class="fas fa-history me-2"></i>Activity Log
+            <span class="badge bg-warning notification-badge" id="pendingCount">0</span>
+          </div>
+          <div class="card-body p-0">
+            <div id="activityLog" class="log-panel p-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let employees = [
+      { id: 1, name: 'John Doe', available: false, lastCheckin: null },
+      { id: 2, name: 'Jane Smith', available: true, lastCheckin: new Date().toISOString() },
+      { id: 3, name: 'Bob Johnson', available: false, lastCheckin: null },
+      { id: 4, name: 'Alice Brown', available: true, lastCheckin: new Date(Date.now() - 3600000).toISOString() }
+    ];
+    let tasks = [];
+    let selectedEmployee = null;
+
+function addLogEntry(type, message) {
+      const log = document.getElementById('activityLog');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      const icon = type === 'checkin' ? '<i class="fas fa-sign-in-alt text-success me-2"></i>' :
+                      type === 'notification' ? '<i class="fas fa-bell text-warning me-2"></i>' :
+                      type === 'success' ? '<i class="fas fa-check-circle text-success me-2"></i>' :
+                      type === 'danger' ? '<i class="fas fa-times-circle text-danger me-2"></i>' :
+                      '<i class="fas fa-info-circle text-info me-2"></i>';
+      entry.innerHTML = `
+        <div class="d-flex align-items-center">
+          ${icon}
+          <div>
+            <div class="fw-semibold">${message}</div>
+            <small class="log-time">${new Date().toLocaleTimeString()}</small>
+          </div>
+        </div>
+      `;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+      updatePendingCount();
+    }
+
+    function updateAvailableCount() {
+      const count = employees.filter(e => e.available).length;
+      document.getElementById('availableCount').textContent = count;
+    }
+
+    function updatePendingCount() {
+      const count = tasks.filter(t => t.status === 'pending').length;
+      document.getElementById('pendingCount').textContent = count;
+      document.getElementById('pendingCount').style.display = count > 0 ? 'flex' : 'none';
+    }
+
+    function renderEmployees() {
+      const tbody = document.getElementById('employeeTable');
+      tbody.innerHTML = '';
+      const available = employees.filter(e => e.available);
+      
+      available.forEach(emp => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+          <td><button class="btn btn-sm btn-primary" onclick="selectEmployee(${emp.id})">
+            <i class="fas fa-user-plus"></i> Assign
+          </button></td>
+          <td><strong>${emp.name}</strong></td>
+          <td><span class="status-available"><i class="fas fa-circle me-1" style="color: #28a745"></i>Available</span></td>
+          <td>${emp.lastCheckin ? new Date(emp.lastCheckin).toLocaleString() : 'Never'}</td>
+        `;
+      });
+      
+      updateAvailableCount();
+    }
+
+    function selectEmployee(id) {
+      selectedEmployee = employees.find(e => e.id === id);
+      document.getElementById('selectedName').textContent = selectedEmployee.name;
+      document.getElementById('taskSection').style.display = 'block';
+    }
+
+    document.getElementById('taskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const description = document.getElementById('taskDescription').value;
+      const task = {
+        id: Date.now(),
+        employeeId: selectedEmployee.id,
+        employeeName: selectedEmployee.name,
+        description,
+        status: 'pending',
+        assignedAt: new Date().toISOString()
+      };
+      tasks.push(task);
+      addLogEntry('notification', `Task assigned to ${selectedEmployee.name}: "${description}"`);
+      document.getElementById('taskDescription').value = '';
+      document.getElementById('taskSection').style.display = 'none';
+      selectedEmployee = null;
+    });
+
+    function simulateCheckin() {
+      const emp = employees[Math.floor(Math.random() * employees.length)];
+      emp.available = true;
+      emp.lastCheckin = new Date().toISOString();
+      addLogEntry('checkin', `${emp.name} checked in`);
+      renderEmployees();
+    }
+
+    function approveTask() {
+      const pendingTask = tasks.find(t => t.status === 'pending');
+      if (pendingTask) {
+        pendingTask.status = 'approved';
+        addLogEntry('success', `${pendingTask.employeeName} approved task "${pendingTask.description}"`);
+      }
+    }
+
+    function rejectTask() {
+      const pendingTask = tasks.find(t => t.status === 'pending');
+      if (pendingTask) {
+        pendingTask.status = 'rejected';
+        addLogEntry('danger', `${pendingTask.employeeName} rejected task "${pendingTask.description}"`);
+      }
+    }
+
+    // Auto demo activity
+    setInterval(() => {
+      if (Math.random() > 0.7) {
+        const emp = employees[Math.floor(Math.random() * employees.length)];
+        emp.available = Math.random() > 0.5;
+        emp.lastCheckin = new Date().toISOString();
+        const status = emp.available ? 'checked in' : 'checked out';
+        addLogEntry('info', `${emp.name} ${status}`);
+        renderEmployees();
+      }
+    }, 8000);
+
+    // Initial render
+    renderEmployees();
+addLogEntry('info', 'Dashboard initialized - Ready for employee check-ins and task assignments.');
+    updatePendingCount();
+  </script>
+</body>
+</html>
