@@ -1,7 +1,28 @@
 # Keka Task Allocation Real-Time Dashboard
 
-## Overview
-Real-time dashboard for managers to view available (checked-in) employees from Keka HR and allocate tasks. Employees get mobile notifications for one-click approve/reject.
+## Keka Task Allocation System
+
+**Real-time dashboard** for managers to:
+- View **available employees** (Keka check-in status)
+- **Allocate tasks** with one-click notifications
+- **Live updates** via Keka webhooks/API
+
+[![Demo Dashboard](https://via.placeholder.com/1200x600/667eea/ffffff?text=Keka+Task+Dashboard)](keka-task-dashboard/index.html)
+
+### Features
+- Bootstrap 5 responsive design
+- Real-time employee availability
+- Task assignment workflow
+- Activity timeline (professional UI)
+- Keka webhook integration ready
+
+### Tech Stack
+```
+Frontend: HTML5 + Bootstrap 5 + Vanilla JS
+Backend: Node.js + Express + Socket.io
+Deployment: Netlify/Vercel
+```
+
 
 ## Setup
 1. **Backend**:
